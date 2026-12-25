@@ -203,6 +203,13 @@ public class MainActivity extends Activity {
           + "5) Elige que boton es y pulsa GUARDAR. Repite para cada boton.", 13, 0xFFCFD8DC);
         col.addView(help);
 
+        Button emitTest = button("PRUEBA DEL EMISOR (4 segundos)", 0xFF8D6E63);
+        emitTest.setOnClickListener(v -> emitterTest());
+        LinearLayout.LayoutParams etlp = new LinearLayout.LayoutParams(-1, dp(52));
+        etlp.setMargins(0, dp(6), 0, dp(6));
+        col.addView(emitTest, etlp);
+        col.addView(text("Para ver si emite: mira el borde de arriba de tu celular con la camara FRONTAL (selfie) de otro celular, a 10 cm. Debes ver un destello morado o blanco parpadeando.", 12, 0xFFB0BEC5));
+
         col.addView(text("Protocolo", 13, 0xFF90A4AE));
         protoSpinner = new Spinner(this);
         protoSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, IrProtocols.NAMES));
@@ -436,6 +443,34 @@ public class MainActivity extends Activity {
         protoSpinner.setSelection(np);
         addrEt.setText(String.valueOf(IrProtocols.COMMON_ADDR[np][0]));
         return true;
+    }
+
+    int emitCount = 0;
+
+    void emitterTest() {
+        if (ir == null || !ir.hasIrEmitter()) {
+            toast("Este celular no tiene emisor infrarrojo");
+            return;
+        }
+        stopAuto(false);
+        emitCount = 0;
+        status.setText("Emitiendo luz infrarroja de prueba... mira con la camara frontal de otro celular.");
+        handler.post(new Runnable() {
+            @Override public void run() {
+                if (emitCount >= 40) {
+                    status.setText("Prueba terminada. Si viste destellos, el emisor funciona.");
+                    return;
+                }
+                emitCount++;
+                try {
+                    ir.transmit(nearestCarrier(38000), new int[]{60000, 40000});
+                } catch (Exception e) {
+                    status.setText("Error al emitir: " + e.getMessage());
+                    return;
+                }
+                handler.postDelayed(this, 100);
+            }
+        });
     }
 
     int cmdLimit() {
