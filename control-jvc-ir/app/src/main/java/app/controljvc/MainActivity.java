@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
     Spinner funcSpinner;
     EditText addrEt;
     EditText cmdEt;
+    EditText limitEt;
     TextView status;
     TextView speedLabel;
     SeekBar speedBar;
@@ -90,7 +91,7 @@ public class MainActivity extends Activity {
     Button autoBtn;
 
     boolean auto = false;
-    int intervalMs = 700;
+    int intervalMs = 300;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -239,17 +240,29 @@ public class MainActivity extends Activity {
         speedLabel = text("Velocidad: " + intervalMs + " ms por codigo", 13, 0xFF90A4AE);
         col.addView(speedLabel);
         speedBar = new SeekBar(this);
-        speedBar.setMax(14);
-        speedBar.setProgress((intervalMs - 300) / 100);
+        speedBar.setMax(20);
+        speedBar.setProgress((intervalMs - 150) / 50);
         speedBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
-                intervalMs = 300 + p * 100;
+                intervalMs = 150 + p * 50;
                 speedLabel.setText("Velocidad: " + intervalMs + " ms por codigo");
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
         col.addView(speedBar);
+
+        limitEt = number("127");
+        LinearLayout skipRow = new LinearLayout(this);
+        skipRow.setOrientation(LinearLayout.HORIZONTAL);
+        skipRow.addView(labeled("Comando maximo (0 a este)", limitEt), weight(1, 4));
+        Button skipAddr = button("SALTAR\nDIRECCION \u25B6|", 0xFF3A506B);
+        Button skipProto = button("SALTAR\nPROTOCOLO \u25B6\u25B6|", 0xFF3A506B);
+        skipRow.addView(skipAddr, weight(1, 4));
+        skipRow.addView(skipProto, weight(1, 4));
+        col.addView(skipRow);
+        skipAddr.setOnClickListener(v -> { cmdEt.setText(String.valueOf(cmdLimit())); if (!auto) { advance(); sendCurrent(); } });
+        skipProto.setOnClickListener(v -> skipProtocol());
 
         autoBtn = button("\u25B6 INICIAR BUSQUEDA", 0xFF2D6A4F);
         autoBtn.setOnClickListener(v -> { if (auto) stopAuto(true); else startAuto(); });
@@ -389,7 +402,7 @@ public class MainActivity extends Activity {
 
     boolean advance() {
         String p = proto();
-        int max = IrProtocols.maxCmd(p);
+        int max = cmdLimit();
         int c = cmd() + 1;
         if (c <= max) {
             cmdEt.setText(String.valueOf(c));
@@ -423,6 +436,22 @@ public class MainActivity extends Activity {
         protoSpinner.setSelection(np);
         addrEt.setText(String.valueOf(IrProtocols.COMMON_ADDR[np][0]));
         return true;
+    }
+
+    int cmdLimit() {
+        return Math.max(1, Math.min(IrProtocols.maxCmd(proto()), readInt(limitEt, 255)));
+    }
+
+    void skipProtocol() {
+        int np = protoSpinner.getSelectedItemPosition() + 1;
+        if (np >= IrProtocols.NAMES.length) {
+            toast("Ya es el ultimo protocolo");
+            return;
+        }
+        protoSpinner.setSelection(np);
+        addrEt.setText(String.valueOf(IrProtocols.COMMON_ADDR[np][0]));
+        cmdEt.setText("0");
+        status.setText("Saltado a " + IrProtocols.NAMES[np] + ", direccion " + IrProtocols.COMMON_ADDR[np][0] + ".");
     }
 
     void saveCurrent() {
