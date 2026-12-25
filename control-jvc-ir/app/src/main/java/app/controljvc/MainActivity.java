@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         banner.setTextSize(13);
         banner.setPadding(dp(8), dp(6), dp(8), dp(6));
         if (ir != null && ir.hasIrEmitter()) {
-            banner.setText("Emisor infrarrojo detectado. Apunta la parte de arriba del celular a la TV.");
+            banner.setText("Emisor infrarrojo detectado" + freqInfo() + ". Apunta la parte de arriba del celular a la TV.");
             banner.setTextColor(0xFF9EE6B0);
         } else {
             banner.setText("Este celular NO tiene emisor infrarrojo. La app no podra controlar la TV.");
@@ -280,6 +280,38 @@ public class MainActivity extends Activity {
         return sv;
     }
 
+    String freqInfo() {
+        try {
+            ConsumerIrManager.CarrierFrequencyRange[] r = ir.getCarrierFrequencies();
+            if (r == null || r.length == 0) return "";
+            StringBuilder sb = new StringBuilder(" (");
+            for (int i = 0; i < r.length; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(r[i].getMinFrequency() / 1000).append("-").append(r[i].getMaxFrequency() / 1000).append(" kHz");
+            }
+            return sb.append(")").toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    int nearestCarrier(int wanted) {
+        try {
+            ConsumerIrManager.CarrierFrequencyRange[] r = ir.getCarrierFrequencies();
+            if (r == null || r.length == 0) return wanted;
+            int best = wanted;
+            int bestDist = Integer.MAX_VALUE;
+            for (ConsumerIrManager.CarrierFrequencyRange x : r) {
+                int f = Math.max(x.getMinFrequency(), Math.min(x.getMaxFrequency(), wanted));
+                int d = Math.abs(f - wanted);
+                if (d < bestDist) { bestDist = d; best = f; }
+            }
+            return best;
+        } catch (Exception e) {
+            return wanted;
+        }
+    }
+
     String proto() { return IrProtocols.NAMES[protoSpinner.getSelectedItemPosition()]; }
 
     int readInt(EditText e, int max) {
@@ -308,7 +340,7 @@ public class MainActivity extends Activity {
             return false;
         }
         try {
-            ir.transmit(IrProtocols.carrier(p), IrProtocols.encode(p, a, c));
+            ir.transmit(nearestCarrier(IrProtocols.carrier(p)), IrProtocols.encode(p, a, c));
             return true;
         } catch (Exception e) {
             toast("Error al enviar: " + e.getMessage());

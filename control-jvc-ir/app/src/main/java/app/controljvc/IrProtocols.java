@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class IrProtocols {
-    static final String[] NAMES = {"NEC", "JVC", "Samsung", "Sony12", "RC5"};
+    static final String[] NAMES = {"JVC", "NEC", "Samsung", "Sony12", "RC5"};
 
     static final int[][] COMMON_ADDR = {
+        {3, 1, 2, 4, 5, 6, 7, 8, 0, 9, 10, 11, 12, 16, 17, 32, 64, 128},
         {0, 4, 1, 2, 8, 16, 32, 64, 128, 3, 5, 6, 7, 10, 12, 20, 24, 28, 40, 48, 127},
-        {3, 1, 2, 4, 5, 6, 7, 8},
         {7, 0, 1, 2, 4, 8, 16, 32},
         {1, 0, 2, 3, 4, 16},
         {0, 1, 2, 3, 5, 16}
@@ -77,6 +77,7 @@ final class IrProtocols {
                 l.add(560);
                 break;
         }
+        if (l.size() % 2 == 1) l.add(40000);
         return toArray(l);
     }
 
@@ -110,6 +111,7 @@ final class IrProtocols {
             while (i < slots.size() && slots.get(i) == level) { n++; i++; }
             l.add(n * 889);
         }
+        if (l.size() % 2 == 1) l.add(40000);
         return toArray(l);
     }
 
